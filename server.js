@@ -500,6 +500,28 @@ app.post('/api/torrent/:id/start', (req, res) => {
 });
 
 // ---------- settings API (loopback only: a remote device must not choose folders on the PC) ----------
+// ---------- update check (GitHub Releases) ----------
+let APP_VERSION = '0.0.0';
+try { APP_VERSION = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')).version || APP_VERSION; } catch { /* keep default */ }
+const UPDATE_REPO = process.env.DL_UPDATE_REPO || 'nipuna05/donwload_anything';
+const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+let updateCache = { at: 0, data: null };
+app.get('/api/update', async (req, res) => {
+  const out = { current: APP_VERSION, available: false };
+  if (!updateCache.data || Date.now() - updateCache.at >= 6 * 3600e3) {
+    {
+      try {
+        const r = await fetch('https://api.github.com/repos/' + UPDATE_REPO + '/releases/latest', { headers: { 'User-Agent': 'url-downloader', Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(8000) });
+        if (r.ok) { const j = await r.json(); updateCache = { at: Date.now(), data: { latest: String(j.tag_name || '').replace(/^v/, ''), url: j.html_url, name: j.name || '' } }; }
+        else updateCache = { at: Date.now() - 5.5 * 3600e3, data: updateCache.data }; // retry in ~30 min
+      } catch { updateCache = { at: Date.now() - 5.5 * 3600e3, data: updateCache.data }; }
+    }
+  }
+  const d = updateCache.data;
+  if (d && /^\d+\.\d+\.\d+$/.test(d.latest) && newer(d.latest, APP_VERSION)) Object.assign(out, { available: true, latest: d.latest, url: d.url });
+  res.json(out);
+});
+
 app.get('/api/settings', (req, res) => res.json(isLocal(req) ? { downloadDir: DOWNLOADS, canChange: true } : { downloadDir: null, canChange: false }));
 
 // remote-access info for the PC's own screen: PIN + addresses phones can use

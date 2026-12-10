@@ -34,6 +34,8 @@
   .done .bar > i { background:var(--ok); } .error .bar > i { background:var(--err); }
   .errbox { display:flex; gap:10px; align-items:flex-start; justify-content:space-between; margin-top:6px; padding:8px 10px; border-radius:8px; background:color-mix(in srgb, var(--err) 12%, transparent); border:1px solid color-mix(in srgb, var(--err) 40%, transparent); color:var(--err); font-size:13px; }
   .errbox span { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .update { margin-bottom:12px; padding:10px 12px; border-radius:8px; background:color-mix(in srgb, var(--accent, #2563eb) 12%, transparent); border:1px solid color-mix(in srgb, var(--accent, #2563eb) 45%, transparent); font-size:14px; }
+  .update a { font-weight:600; }
   .banner { margin-bottom:12px; padding:10px 12px; border-radius:8px; background:color-mix(in srgb, var(--err) 14%, transparent); border:1px solid color-mix(in srgb, var(--err) 45%, transparent); color:var(--err); font-size:14px; }
   a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
   .empty { color:var(--muted); }
@@ -76,6 +78,7 @@
   </form>
 
   <div id="app" hidden>
+    <div class="update" id="updateBanner" role="status" hidden>🔔 <b>Update available</b> <span id="updateText"></span> <a id="updateLink" href="#" target="_blank" rel="noopener">Download the new version</a></div>
     <div class="banner" id="netBanner" role="alert" hidden>⚠ Lost connection to the downloader. Check that the server is still running (ask whoever shared it), or enter a new server address. Retrying…</div>
     <form class="card" id="form">
       <div class="row">
@@ -357,11 +360,21 @@ $('newPin').onclick = async () => {
 };
 
 // ---------- start ----------
+// "update available": only in the app itself (not on the hosted web page), checks GitHub Releases through the server
+async function checkUpdate() {
+  if (BASE) return;
+  try {
+    const r = await api('/api/update'); if (!r.ok) return;
+    const u = await r.json(); if (!u.available) return;
+    $('updateText').textContent = '(version ' + u.latest + ', you have ' + u.current + ').';
+    $('updateLink').href = u.url; $('updateBanner').hidden = false;
+  } catch { /* offline: no banner */ }
+}
 function start() {
   started = true;
   $('connect').hidden = true; $('app').hidden = false;
   $('disconnectRow').hidden = !(BASE || TOKEN);
-  loadSettings(); loadRemote(); loadFiles();
+  loadSettings(); loadRemote(); loadFiles(); checkUpdate();
   api('/api/jobs').then(json).then((l) => { (l || []).forEach((j) => jobs.set(j.id, j)); renderJobs(); });
   // backup for live updates: tunnels/proxies sometimes stall the event stream, so also poll while anything is active
   if (!window.pollTimer) window.pollTimer = setInterval(async () => {
