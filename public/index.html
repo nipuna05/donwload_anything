@@ -60,20 +60,23 @@
 
   <!-- connect screen: shown when this page is not served by the downloader itself (e.g. hosted on Vercel) or needs a PIN -->
   <form class="card" id="connect" hidden>
-    <h2>Connect to your PC</h2>
+    <h2>Connect to the downloader</h2>
+    <div class="hint" style="margin:0 0 10px">This page is only the screen. The actual downloading is done by the downloader app running on another computer (the person who shared this page runs it). Ask them for the <b>server address</b> and the <b>PIN</b>, then enter both below.</div>
+    <label class="hint" for="engine" style="display:block;margin:0 0 4px"><b>Server address</b> &ndash; a web link that starts with https://, given to you by the person who shared this page</label>
     <div class="row" id="engineRow">
-      <input type="text" id="engine" placeholder="Your PC's address, e.g. https://xxxx.trycloudflare.com" autocomplete="off" inputmode="url">
+      <input type="text" id="engine" placeholder="Server address, e.g. https://xxxx.trycloudflare.com" autocomplete="off" inputmode="url">
     </div>
-    <div class="row" style="margin-top:8px">
-      <input type="password" id="pin" placeholder="PIN shown on your PC" autocomplete="off" autocapitalize="characters">
+    <label class="hint" for="pin" style="display:block;margin:10px 0 4px"><b>PIN</b> &ndash; the access code, also given to you by them</label>
+    <div class="row">
+      <input type="password" id="pin" placeholder="PIN" autocomplete="off" autocapitalize="characters">
       <button class="primary" type="submit">Connect</button>
     </div>
-    <div class="hint">The downloader app must be running on your PC. Open it there to see the address and PIN.</div>
+    <div class="hint">If you run the downloader yourself: start the app on your PC, start the tunnel (<code>cloudflared tunnel --url http://localhost:3000</code>) to get the address, and read the PIN in the app's &ldquo;Use from your phone&rdquo; card. The address changes each time the tunnel restarts, so if it stops working, ask for the new one.</div>
     <div class="msg" id="connMsg"></div>
   </form>
 
   <div id="app" hidden>
-    <div class="banner" id="netBanner" role="alert" hidden>⚠ Lost connection to your PC. Check that the downloader app is running and the tunnel is open. Retrying…</div>
+    <div class="banner" id="netBanner" role="alert" hidden>⚠ Lost connection to the downloader. Check that the server is still running (ask whoever shared it), or enter a new server address. Retrying…</div>
     <form class="card" id="form">
       <div class="row">
         <input type="text" id="url" placeholder="https://… or magnet:?xt=…" autocomplete="off" required>
@@ -84,7 +87,7 @@
         </select>
         <button class="primary" type="submit">Download</button>
       </div>
-      <div class="hint">Only download content you own or have the right to download. Files are saved on the PC running the downloader.</div>
+      <div class="hint">Only download content you own or have the right to download. Files are saved on the computer that runs the downloader.</div>
       <div class="msg" id="msg"></div>
     </form>
 
@@ -130,7 +133,7 @@ const store = {
 };
 
 // ---------- connection layer ----------
-// BASE '' = this page is served by the downloader itself. Otherwise BASE is the PC's (tunnel) address.
+// BASE '' = this page is served by the downloader itself. Otherwise BASE is the server (tunnel) address.
 let BASE = store.get('engine'), TOKEN = store.get('token'), started = false, es = null;
 const api = async (p, o = {}) => {
   const r = await fetch(BASE + p, { ...o, headers: { ...(o.headers || {}), ...(TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {}) } });
@@ -151,7 +154,7 @@ function showConnect(msg, needEngine) {
 async function boot() {
   let ping = null;
   try { ping = await json(await fetch(BASE + '/api/ping')); } catch { /* unreachable */ }
-  if (!ping || !ping.ok) return showConnect(BASE ? 'Cannot reach your PC at that address. Is the downloader running?' : '', true);
+  if (!ping || !ping.ok) return showConnect(BASE ? 'Cannot reach a downloader at that server address. Check the address is copied in full (starts with https://) and that the downloader is running. The address changes whenever it restarts, so ask for the latest one.' : '', true);
   if (ping.local || (TOKEN && (await api('/api/ping').then(json))?.authed)) return start();
   showConnect('', !!BASE); // same-origin (served by the downloader itself) only needs the PIN
 }
@@ -261,7 +264,7 @@ async function submitLink(url) {
   if (!url.trim()) { $('msg').textContent = 'Paste a link first.'; return false; }
   let r;
   try { r = await postJson('/api/download', { url, format: $('format').value, choose: true }); }
-  catch { $('msg').textContent = 'Cannot reach your PC. Check that the downloader app is running and, on a phone, that the tunnel is open.'; return false; }
+  catch { $('msg').textContent = 'Cannot reach the downloader. Check that it is still running, or ask for a new server address.'; return false; }
   const data = await json(r);
   if (!r.ok) { $('msg').textContent = r.status === 401 ? 'You are signed out. Enter the PIN again.' : (data?.error || `The request failed (HTTP ${r.status}).`); return false; }
   jobs.set(data.id, data); renderJobs(); return true;
@@ -284,7 +287,7 @@ async function startTorrent(id, files) {
   const p = picks.get(id); if (!p) return;
   let r;
   try { r = await postJson('/api/torrent/' + id + '/start', { files, convert: p.convert, deleteOriginal: p.convert !== 'none' && p.del }); }
-  catch { $('msg').textContent = 'Cannot reach your PC. Check that the downloader app is running.'; return; }
+  catch { $('msg').textContent = 'Cannot reach the downloader. Check that it is still running.'; return; }
   const d = await json(r);
   if (!r.ok) { $('msg').textContent = d?.error || `The request failed (HTTP ${r.status}).`; return; }
   $('msg').textContent = ''; jobs.set(d.id, d); renderJobs();
