@@ -30,7 +30,7 @@ Vercel only serves the web page (`public/`). The downloading always happens on y
 
 1. **Deploy the page:** in Vercel, *Add New > Project*, import this GitHub repo. No build command; `vercel.json` already sets the output directory to `public`.
 2. **Expose your PC securely over HTTPS** (a hosted https page can't call a plain-http address):
-   `cloudflared tunnel --url http://localhost:3000` (free, no account) prints an `https://….trycloudflare.com` address. Tailscale Funnel also works.
+   `cloudflared tunnel --url http://127.0.0.1:3000` (free, no account) prints an `https://….trycloudflare.com` address. Tailscale Funnel also works.
 3. **On the phone:** open your Vercel URL, enter that https address and the PIN shown in the PC app (card "Use from your phone"), then tap *Add to Home Screen* / *Install app*.
 
 Security model: everything under `/api` and `/files` needs the PIN-issued token unless the request comes from the PC itself (no proxy headers, localhost Host, same origin). 10 wrong PINs lock logins for 10 minutes. "New PIN" signs out all phones. Choosing the save folder is only possible on the PC.

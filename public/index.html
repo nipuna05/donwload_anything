@@ -71,7 +71,7 @@
       <input type="password" id="pin" placeholder="PIN" autocomplete="off" autocapitalize="characters">
       <button class="primary" type="submit">Connect</button>
     </div>
-    <div class="hint">If you run the downloader yourself: start the app on your PC, start the tunnel (<code>cloudflared tunnel --url http://localhost:3000</code>) to get the address, and read the PIN in the app's &ldquo;Use from your phone&rdquo; card. The address changes each time the tunnel restarts, so if it stops working, ask for the new one.</div>
+    <div class="hint">If you run the downloader yourself: start the app on your PC, turn on the free Cloudflare tunnel to get the server address (see the README), and read the PIN in the app's &ldquo;Use from your phone&rdquo; card. The address changes each time the tunnel restarts, so if it stops working, ask for the new one.</div>
     <div class="msg" id="connMsg"></div>
   </form>
 
@@ -106,7 +106,7 @@
       <div class="meta">PIN</div>
       <div class="row" style="align-items:center"><span class="pin" id="remotePin"></span><button type="button" class="small" id="newPin">New PIN (signs out phones)</button></div>
       <div class="hint" id="remoteAddr"></div>
-      <div class="hint">Phone address (anywhere, over HTTPS): run <b>cloudflared tunnel --url http://localhost:<span id="remotePort"></span></b> on this PC and enter the https address it prints, with the PIN above, on the phone page.</div>
+      <div class="hint"><b>Use it from anywhere:</b> turn on the free Cloudflare tunnel on this PC. It gives you a web address like <b>https://your-name-here.trycloudflare.com</b>. On the phone page, enter that address as the <b>Server address</b>, then the PIN above, and press Connect. (The address changes each time the tunnel is restarted.)</div>
     </section>
 
     <dialog id="picker">
@@ -348,7 +348,7 @@ async function loadRemote() {
   const r = await api('/api/remote-info');
   $('remoteCard').hidden = !r.ok; if (!r.ok) return;
   const d = await r.json();
-  $('remotePin').textContent = d.pin; $('remotePort').textContent = d.port;
+  $('remotePin').textContent = d.pin;
   $('remoteAddr').textContent = d.lanEnabled && d.lanUrls.length ? 'Same Wi-Fi address: ' + d.lanUrls.join('  ') : '';
 }
 $('newPin').onclick = async () => {
